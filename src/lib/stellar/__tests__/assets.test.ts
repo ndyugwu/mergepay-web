@@ -39,8 +39,8 @@ describe("stellar asset utilities", () => {
       const issuerKey = "GAWNUZTVWFEHLB6EGI7XDVJFFUODIPOFHW2A6PIGELHMJE5I2DEDVPKL";
       const issuedAsset = createStellarAsset("USDC", issuerKey);
       expect(issuedAsset.isNative()).toBe(false);
-      expect(issuedAsset.getCode()).toBe("USDC");
-      expect(issuedAsset.getIssuer()).toBe(issuerKey);
+      expect(issuedAsset.code).toBe("USDC");
+      expect(issuedAsset.issuer).toBe(issuerKey);
     });
   });
 });
