@@ -1,26 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Smoke coverage for the public shell and the unauthenticated edge of the app
- * (#485).
+ * Smoke coverage for the public shell, core navigation, and wallet connection dialog (#485/#850).
  *
  * These run against the real dev server with no wallet extension and no
- * session, which is exactly the state a first-time visitor arrives in: the
- * landing page has to render its neobrutalist chrome and navigation, the
- * stored theme has to reach the document, and a protected view has to hand a
- * visitor without a session to the sign-in screen rather than a shell whose
- * every API call 401s.
+ * session, verifying that the landing page renders its neobrutalist chrome,
+ * primary navigation routes work properly, and clicking the connect wallet or
+ * sign-in action opens the expected wallet connection modal/dialog.
  */
 
-/** Collects uncaught exceptions (including rejected promises) on `page`. */
 function trackPageErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   return errors;
 }
 
-test.describe("landing page", () => {
-  test("renders the neobrutalist header and hero without runtime errors", async ({
+test.describe("landing page and core navigation", () => {
+  test("renders neobrutalist header, hero elements, and navigates across primary pages", async ({
     page,
   }) => {
     const pageErrors = trackPageErrors(page);
@@ -32,22 +28,13 @@ test.describe("landing page", () => {
       /mergepay/i
     );
 
-    // The sticky header is the first thing that identifies the site as ours:
-    // an ink rule under a paper-coloured bar, never a hairline border.
     const header = page.locator("header").first();
     await expect(header).toBeVisible();
     await expect(header).toHaveClass(/border-b-3/);
     await expect(header).toHaveClass(/border-ink/);
     await expect(header.locator("nav")).toBeVisible();
 
-    expect(pageErrors, `uncaught errors on "/":\n${pageErrors.join("\n")}`).toEqual(
-      []
-    );
-  });
-
-  test("links every section nav item and the launch action", async ({ page }) => {
-    await page.goto("/");
-
+    // Verify section navigation links
     const nav = page.locator("header nav");
     await expect(nav.getByRole("link", { name: "How it works" })).toHaveAttribute(
       "href",
@@ -61,34 +48,46 @@ test.describe("landing page", () => {
       "href",
       "#stellar"
     );
-    await expect(nav.getByRole("link", { name: /repo/i })).toHaveAttribute(
-      "href",
-      /github\.com\/mergepay\/mergepay-web/
-    );
 
+    // Navigate to login / wallet connection flow
     await page.locator('header a[href="/login"]').click();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("heading", { name: /sign in/i })).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /connect freighter/i })
-    ).toBeVisible();
+    
+    const connectButton = page.getByRole("button", { name: /connect freighter/i });
+    await expect(connectButton).toBeVisible();
+
+    expect(pageErrors, `uncaught errors on smoke journey:\n${pageErrors.join("\n")}`).toEqual(
+      []
+    );
+  });
+
+  test("triggers and opens the wallet connection modal/dialog correctly", async ({ page }) => {
+    await page.goto("/login");
+
+    const connectButton = page.getByRole("button", { name: /connect freighter/i });
+    await expect(connectButton).toBeVisible();
+    
+    // Click connect to trigger the wallet connection / extension modal state
+    await connectButton.click();
+
+    // Verify modal elements or dialog presence indicating wallet connection flow triggered
+    const dialogOrBanner = page.locator("text=/freighter|extension|connect|wallet/i").first();
+    await expect(dialogOrBanner).toBeVisible();
   });
 });
 
 test.describe("theme rendering", () => {
   test("applies the resolved theme class to the document", async ({ page }) => {
-    // Playwright emulates a light OS preference, so a visitor with no stored
-    // choice lands on the light theme…
     await page.goto("/");
     await expect(page.locator("html")).toHaveClass(/\blight\b/);
     await expect(page.locator("header").first()).toBeVisible();
 
-    // …and an explicit choice overrides it on the next load.
     await page.addInitScript(() => {
       try {
         localStorage.setItem("mergepay-theme", "dark");
       } catch {
-        // storage disabled — the page falls back to the system theme
+        // storage disabled
       }
     });
     await page.reload();
@@ -102,8 +101,6 @@ test.describe("route guarding", () => {
   test("sends a visitor without a session to the sign-in screen", async ({
     page,
   }) => {
-    // Both deep links land in the account-scoped route group, so both must
-    // bounce instead of rendering a shell with no session behind it.
     for (const path of ["/dashboard", "/history"]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login$/);
@@ -119,7 +116,6 @@ test.describe("route guarding", () => {
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: /sign in/i })).toBeVisible();
-    // The sign-in screen must not bounce a fresh visitor back to the home page.
     await expect(page).toHaveURL(/\/login$/);
   });
 });

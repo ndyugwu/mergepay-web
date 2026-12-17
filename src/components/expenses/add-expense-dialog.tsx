@@ -5,6 +5,7 @@ import { CurrencyTicker } from "@/components/CurrencyTicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
@@ -645,22 +646,18 @@ export function AddExpenseDialog({
             onChange={(e) => setMemo(e.target.value)}
             onBlur={() => markTouched("memo")}
             placeholder={`${SETTLEMENT_MEMO_PREFIX}dinner-1a2b`}
-            aria-describedby="expense-memo-hint"
+            aria-describedby={getError("memo") ? "expense-memo-error" : "expense-memo-hint"}
             aria-invalid={getError("memo") ? true : undefined}
             className={getError("memo") ? "border-flamingo" : undefined}
           />
-          {getError("memo") ? (
-            <p id="expense-memo-hint" className="mt-1 text-xs font-bold text-flamingo-dark" role="alert">
-              {getError("memo")}
-            </p>
-          ) : (
+          <FieldError id="expense-memo-error">{getError("memo")}</FieldError>
+          {!getError("memo") && (
             <p id="expense-memo-hint" className="mt-1 text-xs text-ink/60">
               Reconciliation tag recorded on-chain. Format: {SETTLEMENT_MEMO_PREFIX} followed by letters,
               numbers, hyphens, or underscores (28 bytes max).
             </p>
           )}
         </div>
-
         <div>
           <Label htmlFor="expense-asset">Asset</Label>
           <Select
