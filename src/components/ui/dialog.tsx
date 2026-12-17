@@ -7,6 +7,82 @@ import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { useDialogFocus } from "./useDialogFocus";
 
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  className,
+  dismissible = true,
+}: DialogProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const titleId = useId();
+  const descriptionId = useId();
+
+  useDialogFocus({ open, onClose, panelRef: dialogRef, contentRef, dismissible });
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-surface/60 backdrop-blur-sm transition-opacity"
+        onClick={dismissible ? onClose : undefined}
+        aria-hidden="true"
+        aria-label="Background"
+      />
+
+      {/* Dialog Window */}
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        aria-label={title ? `Dialog: ${title}` : "Dialog"}
+        tabIndex={-1}
+        className={cn(
+          "relative z-10 flex flex-col w-full max-w-[calc(100vw-2rem)] sm:max-w-lg rounded-2xl border-3 border-ink bg-paper p-4 sm:p-6 shadow-brutal outline-none max-h-[85vh] sm:max-h-[90vh]",
+          className
+        )}
+      >
+        <div className="shrink-0 flex items-center justify-between pb-4 border-b-2 border-ink">
+          <h2 id={titleId} className="font-display text-lg uppercase tracking-wider">
+            {title}
+          </h2>
+          {dismissible && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              aria-label={`Close ${title}`}
+              className="h-8 w-8 p-0 rounded-lg"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+
+        {description && (
+          <p id={descriptionId} className="shrink-0 pt-2 text-sm text-ink/70">
+            {description}
+          </p>
+        )}
+
+        {/* `contentRef` is what the focus rules read; the matching attribute
+            stays as a stable hook for styling and tests. */}
+        <div className="flex-1 overflow-y-auto pt-4" data-dialog-content ref={contentRef}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
 export interface DialogProps {
   open: boolean;
   onClose: () => void;
@@ -18,7 +94,7 @@ export interface DialogProps {
   dismissible?: boolean;
 }
 
-export function Dialog({
+export function Dialog_OLD({
   open,
   onClose,
   title,
