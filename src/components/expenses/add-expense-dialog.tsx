@@ -484,7 +484,11 @@ export function AddExpenseDialog({
             aria-describedby={getError("title") ? "expense-title-error" : undefined}
             className={getError("title") ? "border-flamingo" : undefined}
           />
-          <FieldError id="expense-title-error">{getError("title")}</FieldError>
+          {getError("title") && (
+            <p id="expense-title-error" className="mt-1 text-xs font-bold text-flamingo-dark" role="alert">
+              {getError("title")}
+            </p>
+          )}
         </div>
         <div>
           <Label htmlFor="expense-description">Description (optional)</Label>
@@ -502,9 +506,11 @@ export function AddExpenseDialog({
               : "expense-description-hint"}
             className={getError("description") ? "border-flamingo" : undefined}
           />
-          <FieldError id="expense-description-error">
-            {getError("description")}
-          </FieldError>
+          {getError("description") && (
+            <p id="expense-description-error" className="mt-1 text-xs font-bold text-flamingo-dark" role="alert">
+              {getError("description")}
+            </p>
+          )}
           <p id="expense-description-hint" className="mt-1 text-xs text-ink/60">
             Optional details, up to 500 characters.
           </p>
@@ -625,7 +631,11 @@ export function AddExpenseDialog({
             aria-describedby={getError("amount") ? "expense-amount-error" : undefined}
             className={getError("amount") ? "border-flamingo" : undefined}
           />
-          <FieldError id="expense-amount-error">{getError("amount")}</FieldError>
+          {getError("amount") && (
+            <p id="expense-amount-error" className="mt-1 text-xs font-bold text-flamingo-dark" role="alert">
+              {getError("amount")}
+            </p>
+          )}
           {amountNotice && !getError("amount") && (
             <p id="expense-amount-notice" className="mt-1 text-xs text-ink/70 font-body" aria-live="polite">
               {amountNotice}
